@@ -21,8 +21,14 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { format, addDays, addWeeks, addMonths, formatDistanceToNow } from 'date-fns';
-import { useUserDetails, useUserRestriction, useUserGeneratedAccounts } from '@/hooks/queries/useUsersData';
+import {
+  useUserDetails,
+  useUserRestriction,
+  useUserGeneratedAccounts,
+  useGenerateDepositAccount,
+} from '@/hooks/queries/useUsersData';
 import { usePermissions } from '@/contexts/PermissionsContext';
+import { useToast } from '@/contexts/ToastContext';
 import { useRefreshData } from '@/hooks/mutations/useRefreshData';
 import SendReengagementButton from '@/components/SendReengagementButton';
 import UserActionsMenu from '@/components/UserActionsMenu';
@@ -169,6 +175,9 @@ export default function UserDetails() {
   const { data: payoutActions } = useUserPayoutActions(id, canManagePayouts);
   const { data: restriction } = useUserRestriction(id!);
   const { data: generatedAccounts, isLoading: accountsLoading, error: accountsError } = useUserGeneratedAccounts(id!);
+  const generateAccount = useGenerateDepositAccount(id!);
+  const { showToast } = useToast();
+  const canGenerateAccount = isSuperAdmin || hasPermission('kyc', 'approve') || hasPermission('users', 'details');
   const [selectedTransaction, setSelectedTransaction] = useState<any>(null);
   const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
   const [breakdownPlan, setBreakdownPlan] = useState<any>(null);
@@ -432,11 +441,54 @@ export default function UserDetails() {
             ))}
           </div>
         ) : (
-          <EmptyState
-            icon={Building2}
-            title="No account number generated"
-            hint="An account number is created once the user completes KYC"
-          />
+          <div>
+            <EmptyState
+              icon={Building2}
+              title="No account number generated"
+              hint={
+                tier >= 1
+                  ? 'This user is verified but has no deposit account yet. Generate one to create a Nomba NUBAN.'
+                  : 'An account number is created once the user completes KYC'
+              }
+            />
+            {tier >= 1 && canGenerateAccount && (
+              <div className="pb-6 flex justify-center">
+                <button
+                  type="button"
+                  disabled={generateAccount.isPending}
+                  onClick={() => {
+                    generateAccount.mutate(undefined, {
+                      onSuccess: (result) => {
+                        const label = result.provider === 'safehaven' ? 'SafeHaven' : 'Nomba';
+                        showToast(
+                          result.accountNumber
+                            ? `${label} account ready: ${result.accountNumber}`
+                            : 'Account number generated',
+                          'success'
+                        );
+                      },
+                      onError: (err) => {
+                        showToast((err as Error).message || 'Could not generate the account number', 'error');
+                      },
+                    });
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-gray-900 text-white hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  {generateAccount.isPending ? (
+                    <>
+                      <RefreshCw className="h-4 w-4 animate-spin" />
+                      Generating…
+                    </>
+                  ) : (
+                    <>
+                      <Zap className="h-4 w-4" />
+                      Generate account number
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
         )}
       </Panel>
 

@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { CheckCircle2, Info, Loader2, RefreshCw, ShieldAlert, TriangleAlert, X } from 'lucide-react';
 import { AccountBlock } from '@/components/CalendarEventCard';
+import { InstallmentActions } from '@/components/PayoutActions';
 import { PayoutPlanIcon } from '@/components/PlanIcons';
+import { usePermissions } from '@/contexts/PermissionsContext';
 import { formatNaira } from '@/lib/calendarEvents';
 import {
   guidanceFor,
@@ -17,6 +19,7 @@ import {
   type ProcessResult,
 } from '@/lib/processPayoutsView';
 import { useInspectDuePayout, useProcessDuePayout } from '@/hooks/queries/useProcessPayouts';
+import { usePayoutEventState } from '@/hooks/queries/usePayoutEventsList';
 import { userLabel } from '@/lib/transactionsView';
 
 const sameText = (typed: string, expected: string) =>
@@ -72,12 +75,25 @@ function Notice({
  * and the wallet ledger a moment ago; the server checks it again before anything moves.
  */
 export default function ProcessPayoutDialog({ row, onClose }: { row: DuePayoutRow | null; onClose: () => void }) {
+  const { isSuperAdmin, hasPermission } = usePermissions();
+  const canManageInstallment =
+    isSuperAdmin || hasPermission('payout_plans', 'manage') || hasPermission('payouts', 'process');
+
   const planId = row?.plan_id ?? null;
+  const userId = row?.user?.id ?? null;
+  const attemptId = row?.attempt?.id ?? null;
   const inspect = useInspectDuePayout(planId);
   const process = useProcessDuePayout();
 
   const [typed, setTyped] = useState('');
   const [result, setResult] = useState<ProcessResult | null>(null);
+
+  // Prefer the live inspect attempt id once SafeHaven/ledger review returns.
+  const resolvedAttemptId = inspect.data?.attempt?.id ?? attemptId;
+  const { data: payoutState, refetch: refetchPayoutState } = usePayoutEventState(
+    resolvedAttemptId,
+    !!row && canManageInstallment && !!resolvedAttemptId
+  );
 
   // a fresh review for every plan
   useEffect(() => {
@@ -100,6 +116,16 @@ export default function ProcessPayoutDialog({ row, onClose }: { row: DuePayoutRo
   const guidance = data ? guidanceFor(data.decision.kind) : null;
   const confirmOk = !!data?.confirm_text && sameText(typed, data.confirm_text);
   const canRun = !!data && data.actionable && confirmOk && !!data.fingerprint && !busy && !result;
+
+  // When this page cannot process safely, offer the same retry / complete / refund controls as Payout Events.
+  const showInstallmentActions =
+    canManageInstallment &&
+    !!userId &&
+    !!payoutState &&
+    payoutState.state !== 'completed' &&
+    !busy &&
+    !result &&
+    !data?.actionable;
 
   const run = () => {
     if (!data || !data.confirm_text || !data.fingerprint) return;
@@ -181,6 +207,17 @@ export default function ProcessPayoutDialog({ row, onClose }: { row: DuePayoutRo
                 <Notice tone="error" title="Could not review this payout">
                   {(inspect.error as Error).message}. Nothing was changed.
                 </Notice>
+                {showInstallmentActions && userId && payoutState && (
+                  <InstallmentActions
+                    userId={userId}
+                    state={payoutState}
+                    variant="modal"
+                    onDone={() => {
+                      void refetchPayoutState();
+                      void inspect.refetch();
+                    }}
+                  />
+                )}
                 <button
                   onClick={() => inspect.refetch()}
                   className="inline-flex items-center px-4 py-2 rounded-xl text-sm font-medium bg-white text-gray-700 border border-gray-200 hover:bg-gray-50"
@@ -244,6 +281,20 @@ export default function ProcessPayoutDialog({ row, onClose }: { row: DuePayoutRo
                     <p>{result.message}</p>
                     {result.run_id && <p className="text-xs opacity-70 mt-1 font-mono break-all">Run {result.run_id}</p>}
                   </Notice>
+                )}
+
+                {showInstallmentActions && userId && payoutState && (
+                  <InstallmentActions
+                    userId={userId}
+                    state={payoutState}
+                    variant="modal"
+                    onDone={() => {
+                      setResult(null);
+                      setTyped('');
+                      void refetchPayoutState();
+                      void inspect.refetch();
+                    }}
+                  />
                 )}
 
                 {/* typed confirmation */}

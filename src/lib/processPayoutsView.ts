@@ -247,19 +247,19 @@ export function guidanceFor(kind: DecisionKind): { title: string; body: string; 
     case 'retry_later':
       return {
         title: 'SafeHaven could not be checked',
-        body: 'Without SafeHaven’s answer nothing is sent. Refresh in a minute and review again.',
+        body: 'Without SafeHaven’s answer this page will not send money. Check again in a minute, or use Retry payout below if you have confirmed the bank transfer was not made.',
         tone: 'warn',
       };
     case 'needs_dashboard_check':
       return {
         title: 'Check the SafeHaven dashboard first',
-        body: 'The money may already have left. Search the dashboard for the reference and the amount. If it is there, mark the payout completed from Payout Events. If it is not, it is safe to refund it from there.',
+        body: 'The money may already have left. Search SafeHaven for the reference and the amount. If it is there, mark the payout completed below. If it is not, refund it or retry from the actions below.',
         tone: 'error',
       };
     case 'manual_review':
       return {
         title: 'A person has to decide',
-        body: 'The records do not prove it is safe to send money. Nothing was changed. Use Payout Events or the user’s profile to mark it completed, refund it, or retry it after checking SafeHaven.',
+        body: 'The records do not prove it is safe to send money. Nothing was changed. Use the actions below to mark it completed, refund it, or retry after checking SafeHaven.',
         tone: 'error',
       };
     case 'already_paid':

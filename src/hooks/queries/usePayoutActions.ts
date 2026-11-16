@@ -94,6 +94,7 @@ function useRefreshAfterAction(userId: string) {
       queryClient.invalidateQueries({ queryKey: ['transactions'] }),
       queryClient.invalidateQueries({ queryKey: ['payout-events'] }),
       queryClient.invalidateQueries({ queryKey: ['payout-plans'] }),
+      queryClient.invalidateQueries({ queryKey: ['due-payouts'] }),
       queryClient.invalidateQueries({ queryKey: ['calendar-events'] }),
       queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
     ]);

@@ -14,6 +14,28 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Client-Info, Apikey',
 };
 
+/** Role claim of a JWT (verify_jwt already checked the signature). Do not require the vault key to equal the edge env key byte-for-byte. */
+function jwtRole(authorization: string | null): string | null {
+  if (!authorization) return null;
+  const token = authorization.replace(/^Bearer\s+/i, '').trim();
+  const part = token.split('.')[1];
+  if (!part) return null;
+  try {
+    const json = atob(part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '='));
+    const role = JSON.parse(json)?.role;
+    return typeof role === 'string' ? role : null;
+  } catch {
+    return null;
+  }
+}
+
+function isServiceRoleRequest(authorization: string | null, serviceRoleKey: string | undefined): boolean {
+  if (!authorization) return false;
+  const token = authorization.replace(/^Bearer\s+/i, '').trim();
+  if (serviceRoleKey && token === serviceRoleKey) return true;
+  return jwtRole(authorization) === 'service_role';
+}
+
 interface CreateCampaignRequest {
   action: 'create_campaign';
   title?: string;
@@ -190,9 +212,10 @@ async function sendBatchViaResend(
 // (marketing_claim_next_batch hands out a batch only when next_send_at has passed), so several workers running
 // at once, which happens on purpose around restarts, can never send faster than that.
 // A worker runs for a bounded time and exits; the per-minute cron (marketing_queue_tick) and the Send button start the next.
+// Cron awaits the worker, so keep the budget under the tick's HTTP timeout (~55s).
 // ---------------------------------------------------------------------------
-const WORKER_BUDGET_MS = 120_000;
-const MIN_TIME_LEFT_TO_SEND_MS = 20_000;
+const WORKER_BUDGET_MS = 50_000;
+const MIN_TIME_LEFT_TO_SEND_MS = 8_000;
 const RETRY_DELAYS_MS = [3_000, 8_000];
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -223,14 +246,18 @@ async function resolveFromAddress(supabase: any, fromEmailId: string | null): Pr
   return fromAddress;
 }
 
-async function runQueueWorker(supabase: any, resendApiKey: string): Promise<void> {
+async function runQueueWorker(
+  supabase: any,
+  resendApiKey: string,
+  budgetMs = WORKER_BUDGET_MS,
+): Promise<{ sent: number; elapsed_ms: number }> {
   const startedAt = Date.now();
-  const timeLeft = () => WORKER_BUDGET_MS - (Date.now() - startedAt);
+  const timeLeft = () => budgetMs - (Date.now() - startedAt);
   const campaignCache = new Map<string, { subject: string; html: string; from: string }>();
   let consecutiveErrors = 0;
   let sentThisRun = 0;
 
-  console.log('Queue worker started');
+  console.log(`Queue worker started (budget ${budgetMs}ms)`);
 
   while (timeLeft() > MIN_TIME_LEFT_TO_SEND_MS) {
     const { data: next, error: nextError } = await supabase
@@ -354,9 +381,12 @@ async function runQueueWorker(supabase: any, resendApiKey: string): Promise<void
     sentThisRun += outcomes.filter((o) => o.ok !== null).length;
   }
 
-  console.log(`Queue worker finished after ${sentThisRun} email(s)`);
+  const elapsed_ms = Date.now() - startedAt;
+  console.log(`Queue worker finished after ${sentThisRun} email(s) in ${elapsed_ms}ms`);
+  return { sent: sentThisRun, elapsed_ms };
 }
 
+/** Kick a background worker after Send (cron continues the rest). Prefer waitUntil so the admin request returns quickly. */
 function startWorker(supabase: any, resendApiKey: string | undefined) {
   if (!resendApiKey) {
     console.error('RESEND_API_KEY not configured: queue worker not started');
@@ -367,7 +397,7 @@ function startWorker(supabase: any, resendApiKey: string | undefined) {
   });
   const runtime = (globalThis as any).EdgeRuntime;
   if (runtime && typeof runtime.waitUntil === 'function') {
-    runtime.waitUntil(job); // keep running after the response has been sent
+    runtime.waitUntil(job);
   }
 }
 
@@ -406,10 +436,8 @@ Deno.serve(async (req: Request) => {
       throw new Error('Missing authorization header');
     }
 
-    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-
-    // Internal call from the per-minute cron (service role key): it may only wake the queue worker.
-    if (supabaseServiceKey && token === supabaseServiceKey) {
+    // Internal call from the per-minute cron: accept any valid service_role JWT (vault key may differ from edge env key).
+    if (isServiceRoleRequest(authHeader, supabaseServiceKey)) {
       const internalBody = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
       if (internalBody?.action !== 'process_queue') {
         return new Response(JSON.stringify({ error: 'Forbidden' }), {
@@ -417,8 +445,16 @@ Deno.serve(async (req: Request) => {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
-      startWorker(createClient(supabaseUrl, supabaseServiceKey), resendApiKey);
-      return new Response(JSON.stringify({ success: true, message: 'Queue worker started' }), {
+      if (!resendApiKey) {
+        return new Response(JSON.stringify({ error: 'RESEND_API_KEY not configured' }), {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      // Await the worker so this cron tick actually sends. Fire-and-forget waitUntil was leaving campaigns stuck
+      // when the isolate exited before batches finished and later ticks failed auth.
+      const result = await runQueueWorker(createClient(supabaseUrl, supabaseServiceKey), resendApiKey);
+      return new Response(JSON.stringify({ success: true, ...result }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }

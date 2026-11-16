@@ -427,3 +427,35 @@ export const useUserGeneratedAccounts = (userId: string) => {
     staleTime: 2 * 60 * 1000,
   });
 };
+
+export type GenerateDepositAccountResult = {
+  success: boolean;
+  provider?: 'nomba' | 'safehaven';
+  bankName?: string;
+  accountNumber?: string;
+  accountName?: string;
+  code?: string;
+  error?: string;
+};
+
+/** Creates a Nomba (or returns existing SafeHaven) deposit account for a Tier 1+ user. */
+export const useGenerateDepositAccount = (userId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    meta: { activity: 'Generated a deposit account number' },
+    mutationFn: async (): Promise<GenerateDepositAccountResult> => {
+      const { data, error } = await supabase.functions.invoke('admin-generate-deposit-account', {
+        body: { userId },
+      });
+      if (error) throw new Error(error.message || 'Could not generate the account number');
+      const result = (data || {}) as GenerateDepositAccountResult;
+      if (!result.success) {
+        throw new Error(result.error || 'Could not generate the account number');
+      }
+      return result;
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['user', userId, 'accounts'] });
+    },
+  });
+};

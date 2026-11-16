@@ -353,9 +353,11 @@ export function useReviewTier3() {
           },
         };
       });
-      await Promise.all(
-        KYC_QUERY_KEYS.map((key) => queryClient.invalidateQueries({ queryKey: [key] }))
-      );
+      await Promise.all([
+        ...KYC_QUERY_KEYS.map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
+        queryClient.invalidateQueries({ queryKey: ['user', vars.userId] }),
+        queryClient.invalidateQueries({ queryKey: ['users', 'tiers'] }),
+      ]);
     },
   });
 }
@@ -399,13 +401,18 @@ export function useReviewTier1Bvn() {
             ? {
                 ...old.progress,
                 bvn_verified: vars.decision === 'approve' ? true : old.progress.bvn_verified,
+                id_face_verified: vars.decision === 'approve' ? true : old.progress.id_face_verified,
+                tier_1_completed:
+                  vars.decision === 'approve' ? true : old.progress.tier_1_completed,
               }
             : old.progress,
         };
       });
-      await Promise.all(
-        KYC_QUERY_KEYS.map((key) => queryClient.invalidateQueries({ queryKey: [key] }))
-      );
+      await Promise.all([
+        ...KYC_QUERY_KEYS.map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
+        queryClient.invalidateQueries({ queryKey: ['user', vars.userId] }),
+        queryClient.invalidateQueries({ queryKey: ['users', 'tiers'] }),
+      ]);
     },
   });
 }
