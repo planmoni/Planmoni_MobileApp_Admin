@@ -2,10 +2,8 @@ import { format } from 'date-fns';
 import { Check, ExternalLink, ShieldCheck } from 'lucide-react';
 import { TierBadge } from '@/components/KycBadges';
 import { Field, Panel, EmptyState, titleCase } from '@/components/userDetails/ui';
+import { SensitiveIdField } from '@/components/userDetails/SensitiveIdField';
 import type { KycTier } from '@/hooks/queries/useKycData';
-
-const mask = (v?: string | null) =>
-  !v ? null : v.length > 6 ? `${v.slice(0, 3)}${'*'.repeat(v.length - 6)}${v.slice(-3)}` : v;
 
 const validDate = (v?: string | null) => (v && !isNaN(new Date(v).getTime()) ? new Date(v) : null);
 
@@ -24,7 +22,7 @@ function Stage({ label, done }: { label: string; done?: boolean | null }) {
   );
 }
 
-/** KYC tab of the user profile: tier, what was submitted (BVN / NIN masked) and the verification stages. */
+/** KYC tab of the user profile: tier, submitted identity (BVN / NIN), and verification stages. */
 export default function KycPanel({
   kycData,
   kycProgress,
@@ -123,8 +121,8 @@ export default function KycPanel({
 
           <Panel title="Identity">
             <div className="grid grid-cols-2 gap-x-4 gap-y-4">
-              <Field label="BVN" value={mask(k.bvn) || '-'} mono />
-              <Field label="NIN" value={mask(k.nin) || '-'} mono />
+              <SensitiveIdField label="BVN" value={k.bvn} />
+              <SensitiveIdField label="NIN" value={k.nin} />
               <Field label="Document type" value={titleCase(docType) || '-'} />
               <Field label="Document number" value={k.document_number || '-'} mono />
               {k.bank_name && <Field label="Bank" value={k.bank_name} />}

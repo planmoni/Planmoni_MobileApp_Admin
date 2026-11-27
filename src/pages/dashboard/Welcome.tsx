@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePermissions } from '@/contexts/PermissionsContext';
 import { supabase } from '@/lib/supabase';
-import { Home, Users, CreditCard, BarChart3, Activity, FileText, DollarSign, CalendarDays, Repeat, Send, TriangleAlert as AlertTriangle, Image, Smartphone, ScrollText, Mail, Bell, BookOpen, Vault } from 'lucide-react';
+import { Home, Users, CreditCard, BarChart3, Activity, FileText, DollarSign, CalendarDays, Repeat, Send, TriangleAlert as AlertTriangle, Image, Smartphone, ScrollText, Mail, Bell, BookOpen, Vault, Landmark, Siren, KeyRound } from 'lucide-react';
 
 export default function Welcome() {
   const { session } = useAuth();
@@ -63,6 +63,15 @@ export default function Welcome() {
       action: 'list',
       description: 'Manage user accounts',
       color: 'from-purple-500 to-purple-600'
+    },
+    {
+      name: 'Sessions',
+      path: '/sessions',
+      icon: KeyRound,
+      resource: 'users',
+      action: 'list',
+      description: 'View and clear user login sessions',
+      color: 'from-slate-500 to-slate-600'
     },
     {
       name: 'Calendar',
@@ -135,6 +144,24 @@ export default function Welcome() {
       action: 'list',
       description: 'View user payout plans',
       color: 'from-cyan-500 to-cyan-600'
+    },
+    {
+      name: 'Payout Accounts',
+      path: '/payout-accounts',
+      icon: Landmark,
+      resource: 'payout_plans',
+      action: 'list',
+      description: 'Bank accounts, owners, and linked plans',
+      color: 'from-sky-500 to-sky-600'
+    },
+    {
+      name: 'Payout Alerts',
+      path: '/payout-alerts',
+      icon: Siren,
+      resource: 'payout_plans',
+      action: 'list',
+      description: 'Name mismatches and 1-of-1 customs due tomorrow',
+      color: 'from-rose-500 to-rose-600'
     },
     {
       name: 'Vaults',

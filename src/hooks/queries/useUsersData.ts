@@ -140,27 +140,18 @@ export const useUserDetails = (userId: string) => {
         console.error('Error fetching bank accounts:', accountError);
       }
 
-      // Fetch KYC data
-      const { data: kycData, error: kycError } = await supabase
-        .from('kyc_data')
-        .select('*')
-        .eq('user_id', userId)
-        .maybeSingle();
+      // KYC via admin_get_kyc_detail so BVN/NIN come back decrypted for admins.
+      const { data: kycDetail, error: kycError } = await supabase.rpc('admin_get_kyc_detail', {
+        p_user_id: userId,
+      });
 
       if (kycError) {
-        console.error('Error fetching KYC data:', kycError);
+        console.error('Error fetching KYC detail:', kycError);
       }
 
-      // Fetch KYC progress
-      const { data: kycProgress, error: kycProgressError } = await supabase
-        .from('kyc_progress')
-        .select('*')
-        .eq('user_id', userId)
-        .maybeSingle();
-
-      if (kycProgressError) {
-        console.error('Error fetching KYC progress:', kycProgressError);
-      }
+      const kycData = (kycDetail as { kyc?: Record<string, unknown> | null } | null)?.kyc ?? null;
+      const kycProgress =
+        (kycDetail as { progress?: Record<string, unknown> | null } | null)?.progress ?? null;
 
       return {
         user: {
@@ -181,8 +172,8 @@ export const useUserDetails = (userId: string) => {
         transactions: userInfo.recent_transactions || [],
         payoutPlans: userInfo.payout_plans || [],
         bankAccounts: accountData || [],
-        kycData: kycData,
-        kycProgress: kycProgress
+        kycData,
+        kycProgress,
       };
     },
     enabled: !!userId,

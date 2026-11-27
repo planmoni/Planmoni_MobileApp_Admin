@@ -23,6 +23,9 @@ const KycDataPage = lazy(() => import('./pages/dashboard/KycData'));
 const PayoutEventsPage = lazy(() => import('./pages/dashboard/PayoutEvents'));
 const ProcessPayoutsPage = lazy(() => import('./pages/dashboard/ProcessPayouts'));
 const PayoutPlansPage = lazy(() => import('./pages/dashboard/PayoutPlans'));
+const PayoutAccountsPage = lazy(() => import('./pages/dashboard/PayoutAccounts'));
+const PayoutAlertsPage = lazy(() => import('./pages/dashboard/PayoutAlerts'));
+const SessionsPage = lazy(() => import('./pages/dashboard/Sessions'));
 const VaultsPage = lazy(() => import('./pages/dashboard/Vaults'));
 const VaultDetailsPage = lazy(() => import('./pages/dashboard/VaultDetails'));
 const SettingsPage = lazy(() => import('./pages/dashboard/Settings'));
@@ -90,6 +93,7 @@ function App() {
                 <Route path="welcome" element={<WelcomePage />} />
                 <Route path="dashboard" element={<DashboardPage />} />
                 <Route path="users" element={<UsersPage />} />
+                <Route path="sessions" element={<SessionsPage />} />
                 <Route path="users/:id" element={<UserDetailsPage />} />
                 <Route path="users/:id/transactions" element={<UserTransactionsPage />} />
                 <Route path="users/:id/events" element={<UserEventsPage />} />
@@ -103,6 +107,8 @@ function App() {
                 <Route path="payout-events" element={<PayoutEventsPage />} />
                 <Route path="process-payouts" element={<ProcessPayoutsPage />} />
                 <Route path="payout-plans" element={<PayoutPlansPage />} />
+                <Route path="payout-accounts" element={<PayoutAccountsPage />} />
+                <Route path="payout-alerts" element={<PayoutAlertsPage />} />
                 <Route path="vaults" element={<VaultsPage />} />
                 <Route path="vaults/:id" element={<VaultDetailsPage />} />
                 <Route path="super-admin" element={<SuperAdminPage />} />

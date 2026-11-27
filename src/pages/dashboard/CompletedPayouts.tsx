@@ -4,6 +4,7 @@ import { format, addDays, addWeeks, addMonths } from 'date-fns';
 import { useUserDetails } from '@/hooks/queries/useUsersData';
 import { PayoutPlanIcon } from '@/components/PlanIcons';
 import { usePayoutPlanPurposes } from '@/hooks/queries/usePlanIcons';
+import { BankLogo } from '@/components/BankAccountRow';
 
 export default function CompletedPayouts() {
   const { id } = useParams<{ id: string }>();
@@ -131,12 +132,36 @@ export default function CompletedPayouts() {
                     </div>
                   </div>
 
-                  {endDate && !isNaN(endDate.getTime()) && (
-                    <div className="mb-3 p-3 bg-gray-50 rounded-lg">
-                      <p className="text-xs font-medium text-gray-500 mb-1">Completion Date</p>
-                      <p className="text-sm font-semibold text-gray-900">{format(endDate, 'MMMM d, yyyy')}</p>
+                  {(endDate && !isNaN(endDate.getTime())) || plan.bank_account ? (
+                    <div className="mb-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {endDate && !isNaN(endDate.getTime()) && (
+                        <div className="p-3 bg-gray-50 rounded-lg">
+                          <p className="text-xs font-medium text-gray-500 mb-1">Completion Date</p>
+                          <p className="text-sm font-semibold text-gray-900">{format(endDate, 'MMMM d, yyyy')}</p>
+                        </div>
+                      )}
+                      {plan.bank_account && (
+                        <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg min-w-0">
+                          <BankLogo
+                            bankName={plan.bank_account.bank_name}
+                            bankCode={plan.bank_account.bank_code}
+                            className="w-9 h-9"
+                            wideClassName="w-14 h-9"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium text-gray-500 mb-0.5">Paid out to</p>
+                            <p className="text-sm font-semibold text-gray-900 truncate">
+                              {plan.bank_account.account_name}
+                            </p>
+                            <p className="text-xs text-gray-500 truncate">
+                              {plan.bank_account.bank_name} ·{' '}
+                              <span className="font-mono">{plan.bank_account.account_number}</span>
+                            </p>
+                          </div>
+                        </div>
+                      )}
                     </div>
-                  )}
+                  ) : null}
 
                   <div className="space-y-2">
                     <div className="flex items-center gap-2 text-sm text-green-600">

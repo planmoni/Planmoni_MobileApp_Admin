@@ -23,6 +23,7 @@ import {
 import { usePermissions } from '@/contexts/PermissionsContext';
 import { useToast } from '@/contexts/ToastContext';
 import { ReviewStatusBadge, TierBadge } from '@/components/KycBadges';
+import { SensitiveIdField } from '@/components/userDetails/SensitiveIdField';
 
 interface KycReviewDrawerProps {
   userId: string | null;
@@ -39,11 +40,6 @@ interface DocItem {
 }
 
 const isPdf = (url: string) => /\.pdf(\?|#|$)/i.test(url) || url.startsWith('data:application/pdf');
-
-const maskId = (value?: string | null) => {
-  if (!value) return null;
-  return value.length > 6 ? `${value.slice(0, 3)}${'*'.repeat(value.length - 6)}${value.slice(-3)}` : value;
-};
 
 const formatDate = (value?: string | null, pattern = 'MMM d, yyyy h:mm a') => {
   if (!value) return '-';
@@ -242,7 +238,7 @@ export default function KycReviewDrawer({ userId, onClose, focus = null }: KycRe
                   reviewedAt={kyc.bvn_face_reviewed_at}
                   rejectionReason={kyc.bvn_face_rejection_reason}
                   reviewerName={data?.bvn_reviewer_name}
-                  bvnMasked={maskId(kyc.bvn)}
+                  bvnValue={kyc.bvn}
                   hasSelfie={!!reviewSelfie}
                   livenessDone={!!progress?.liveness_test_completed}
                   personalInfoDone={!!progress?.personal_info_completed}
@@ -405,7 +401,7 @@ export default function KycReviewDrawer({ userId, onClose, focus = null }: KycRe
                   reviewedAt={kyc.bvn_face_reviewed_at}
                   rejectionReason={kyc.bvn_face_rejection_reason}
                   reviewerName={data?.bvn_reviewer_name}
-                  bvnMasked={maskId(kyc.bvn)}
+                  bvnValue={kyc.bvn}
                   hasSelfie={!!reviewSelfie}
                   livenessDone={!!progress?.liveness_test_completed}
                   personalInfoDone={!!progress?.personal_info_completed}
@@ -467,8 +463,8 @@ export default function KycReviewDrawer({ userId, onClose, focus = null }: KycRe
                   <Field label="Full name" value={fullName} icon={<UserIcon className="h-3.5 w-3.5" />} />
                   <Field label="Date of birth" value={kyc.date_of_birth && formatDate(kyc.date_of_birth, 'MMMM d, yyyy')} />
                   <Field label="State" value={kyc.state} icon={<MapPin className="h-3.5 w-3.5" />} />
-                  <Field label="BVN" value={maskId(kyc.bvn)} mono />
-                  <Field label="NIN" value={maskId(kyc.nin)} mono />
+                  <SensitiveIdField label="BVN" value={kyc.bvn} />
+                  <SensitiveIdField label="NIN" value={kyc.nin} />
                   <Field label="ID type" value={documentName} />
                   <Field label="ID number" value={kyc.document_number} mono />
                   <Field label="Bank" value={kyc.bank_name} />
@@ -525,7 +521,7 @@ function Tier1BvnReviewSection({
   reviewedAt,
   rejectionReason,
   reviewerName,
-  bvnMasked,
+  bvnValue,
   hasSelfie,
   livenessDone,
   personalInfoDone,
@@ -544,7 +540,7 @@ function Tier1BvnReviewSection({
   reviewedAt?: string | null;
   rejectionReason?: string | null;
   reviewerName?: string | null;
-  bvnMasked: string | null;
+  bvnValue: string | null;
   hasSelfie: boolean;
   livenessDone: boolean;
   personalInfoDone: boolean;
@@ -558,7 +554,7 @@ function Tier1BvnReviewSection({
   isPending: boolean;
   onConfirm: (decision: 'approve' | 'reject') => void;
 }) {
-  const canApproveNow = personalInfoDone && livenessDone && hasSelfie && !!bvnMasked;
+  const canApproveNow = personalInfoDone && livenessDone && hasSelfie && !!bvnValue;
 
   return (
     <section className="bg-white rounded-2xl border border-gray-100 p-5">
@@ -568,10 +564,7 @@ function Tier1BvnReviewSection({
       </div>
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-        <div>
-          <dt className="text-gray-500">BVN on file</dt>
-          <dd className="font-medium text-gray-900 font-mono">{bvnMasked || 'Missing'}</dd>
-        </div>
+        <SensitiveIdField label="BVN on file" value={bvnValue} empty="Missing" />
         <div>
           <dt className="text-gray-500">Requested</dt>
           <dd className="font-medium text-gray-900">{formatDate(submittedAt)}</dd>
@@ -605,7 +598,7 @@ function Tier1BvnReviewSection({
       {status === 'pending' && !canApproveNow && (
         <div className="mt-4 flex gap-2 rounded-lg bg-gray-50 border border-gray-200 p-3 text-sm text-gray-700">
           <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-          {!bvnMasked || !hasSelfie
+          {!bvnValue || !hasSelfie
             ? 'BVN or selfie is missing, so this review cannot be approved yet.'
             : 'User must complete personal info and liveness before Tier 1 can be approved.'}
         </div>

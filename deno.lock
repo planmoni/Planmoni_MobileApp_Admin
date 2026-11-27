@@ -1,0 +1,38 @@
+{
+  "version": "5",
+  "remote": {
+    "https://esm.sh/@supabase/supabase-js@2.49.1": "947c71e163ca8bb5b538eccb5ee86fbc8da6bcb916a861586db5fad1af4701bb"
+  },
+  "workspace": {
+    "packageJson": {
+      "dependencies": [
+        "npm:@supabase/supabase-js@^2.39.7",
+        "npm:@tanstack/react-query-devtools@^5.17.21",
+        "npm:@tanstack/react-query@^5.17.19",
+        "npm:@types/node@^20.11.19",
+        "npm:@types/react-dom@^18.2.19",
+        "npm:@types/react@^18.2.55",
+        "npm:@typescript-eslint/eslint-plugin@^6.21.0",
+        "npm:@typescript-eslint/parser@^6.21.0",
+        "npm:@vitejs/plugin-react@^4.2.1",
+        "npm:autoprefixer@^10.4.17",
+        "npm:chart.js@^4.4.1",
+        "npm:date-fns@^3.3.1",
+        "npm:eslint-plugin-react-hooks@^4.6.0",
+        "npm:eslint-plugin-react-refresh@~0.4.5",
+        "npm:eslint@^8.56.0",
+        "npm:lucide-react@0.359",
+        "npm:postcss@^8.4.35",
+        "npm:react-chartjs-2@^5.2.0",
+        "npm:react-dom@^18.2.0",
+        "npm:react-quill@2",
+        "npm:react-router-dom@^6.22.1",
+        "npm:react@^18.2.0",
+        "npm:swiper@^11.0.5",
+        "npm:tailwindcss@^3.4.1",
+        "npm:typescript@^5.2.2",
+        "npm:vite@^5.1.0"
+      ]
+    }
+  }
+}

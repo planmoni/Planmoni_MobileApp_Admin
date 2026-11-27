@@ -1,14 +1,23 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { usePermissions } from '../contexts/PermissionsContext';
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { Home, Users, CreditCard, BarChart3, Shield, Image, Activity, FileText, DollarSign, CalendarDays, Repeat, ScrollText, Send, TriangleAlert as AlertTriangle, Smartphone, Mail, Bell, BookOpen, Vault } from 'lucide-react';
+import { Home, Users, CreditCard, BarChart3, Shield, Image, Activity, FileText, DollarSign, CalendarDays, Repeat, ScrollText, Send, TriangleAlert as AlertTriangle, Smartphone, Mail, Bell, BookOpen, Vault, Landmark, Siren, KeyRound } from 'lucide-react';
+import { usePayoutAlertsIndicator } from '@/hooks/queries/usePayoutAlertsList';
+import { hasUnseenPayoutAlerts } from '@/lib/payoutAlertsSeen';
 
 export default function Sidebar({ isMobileMenuOpen, closeMobileMenu }: { isMobileMenuOpen: boolean, closeMobileMenu: () => void }) {
   const { session } = useAuth();
   const { hasPermission } = usePermissions();
+  const location = useLocation();
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const canViewPayoutAlerts = isSuperAdmin || hasPermission('payout_plans', 'list');
+  const { data: alertsIndicator } = usePayoutAlertsIndicator(canViewPayoutAlerts);
+  const showPayoutAlertsDot =
+    canViewPayoutAlerts &&
+    location.pathname !== '/payout-alerts' &&
+    hasUnseenPayoutAlerts(alertsIndicator?.newest_at, alertsIndicator?.total || 0);
 
   useEffect(() => {
     if (session?.user) {
@@ -71,6 +80,7 @@ export default function Sidebar({ isMobileMenuOpen, closeMobileMenu }: { isMobil
   const allNavigationItems = [
     { name: 'Dashboard', path: '/dashboard', icon: Home, resource: 'dashboard', action: 'view', customCheck: hasDashboardPermissions },
     { name: 'Users', path: '/users', icon: Users, resource: 'users', action: 'list' },
+    { name: 'Sessions', path: '/sessions', icon: KeyRound, resource: 'users', action: 'list' },
     { name: 'Calendar', path: '/calendar', icon: CalendarDays, resource: 'calendar', action: 'view' },
     { name: 'Transactions', path: '/transactions', icon: CreditCard, resource: 'transactions', action: 'list' },
     { name: 'Analytics', path: '/analytics', icon: BarChart3, resource: 'analytics', action: 'overview' },
@@ -79,6 +89,8 @@ export default function Sidebar({ isMobileMenuOpen, closeMobileMenu }: { isMobil
     { name: 'Payout Events', path: '/payout-events', icon: DollarSign, resource: 'payout_events', action: 'list' },
     { name: 'Process Payouts', path: '/process-payouts', icon: Send, resource: 'payouts', action: 'process' },
     { name: 'Payout Plans', path: '/payout-plans', icon: Repeat, resource: 'payout_plans', action: 'list' },
+    { name: 'Payout Accounts', path: '/payout-accounts', icon: Landmark, resource: 'payout_plans', action: 'list' },
+    { name: 'Payout Alerts', path: '/payout-alerts', icon: Siren, resource: 'payout_plans', action: 'list' },
     { name: 'Vaults', path: '/vaults', icon: Vault, resource: 'vaults', action: 'list' },
     { name: 'Emergency Withdrawals', path: '/emergency-withdrawals', icon: AlertTriangle, resource: 'emergency_withdrawals', action: 'list' },
     { name: 'Marketing', path: '/marketing', icon: Mail, resource: 'marketing', action: 'view' },
@@ -145,7 +157,13 @@ export default function Sidebar({ isMobileMenuOpen, closeMobileMenu }: { isMobil
               onClick={isMobileMenuOpen ? closeMobileMenu : undefined}
             >
               <item.icon className={`mr-3 h-5 w-5 ${item.name === 'Super Admin' ? 'text-red-500' : ''}`} />
-              {item.name}
+              <span className="truncate">{item.name}</span>
+              {item.name === 'Payout Alerts' && showPayoutAlertsDot && (
+                <span
+                  className="ml-auto h-2 w-2 rounded-full bg-red-500 flex-shrink-0"
+                  aria-label="New payout alerts"
+                />
+              )}
               {item.name === 'Super Admin' && (
                 <span className="ml-auto px-2 py-0.5 text-xs bg-red-100 text-red-800 rounded-full">
                   ADMIN
